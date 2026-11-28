@@ -45,6 +45,7 @@ Las fórmulas se dibujan con MathJax desde un CDN, así que la primera carga nec
 
 - [Euler: síntesis de sinusoides](https://manueldelahoz.github.io/euler-sintesis-de-sinusoides/): una sinusoide real como suma de dos exponenciales complejas conjugadas, con espectro bilateral.
 - [Emisión estimulada interactiva](https://manueldelahoz.github.io/emision-estimulada-interactiva/): sistema láser de tres niveles con absorción, emisión espontánea y estimulada, inversión de población y umbral láser.
+- [Índice de modulación AM](https://manueldelahoz.github.io/Indice-de-modulacion/): señal AM, detector de envolvente y espectro según el índice de modulación μ.
 
 ## Licencia
 
