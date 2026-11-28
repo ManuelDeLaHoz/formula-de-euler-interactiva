@@ -4,43 +4,105 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Euler en Radianes</title>
+    <script>
+        // Tema guardado (compartido con el simulador de síntesis de sinusoides)
+        try { if (localStorage.getItem('euler-theme') === 'dark') document.documentElement.dataset.theme = 'dark'; } catch (e) {}
+    </script>
     <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
     <style>
-        body { font-family: 'Segoe UI', sans-serif; background-color: #f8fafc; display: flex; flex-direction: column; align-items: center; padding: 20px; color: #1e293b; }
-        .container { background: white; padding: 30px; border-radius: 20px; box-shadow: 0 10px 25px rgba(0,0,0,0.05); max-width: 900px; width: 100%; text-align: center; border: 1px solid #e2e8f0; margin-bottom: 20px; }
+        :root {
+            --bg: #f8fafc; --card: #ffffff; --border: #e2e8f0; --text: #1e293b; --muted: #64748b;
+            --soft: #f1f5f9; --axis: #cbd5e1; --circle: #cbd5e1; --vec: #1e293b;
+            --cos: #3b82f6; --sin: #f43f5e; --ok: #10b981; --neg-btn: #64748b;
+            --tag-bg: #dbeafe; --tag-text: #1e40af; --shadow: 0 10px 25px rgba(0,0,0,0.05);
+        }
+        [data-theme="dark"] {
+            --bg: #0f172a; --card: #1e293b; --border: #334155; --text: #e2e8f0; --muted: #94a3b8;
+            --soft: #0f172a; --axis: #475569; --circle: #475569; --vec: #f1f5f9;
+            --cos: #60a5fa; --sin: #fb7185; --ok: #34d399; --neg-btn: #475569;
+            --tag-bg: #1e3a8a; --tag-text: #bfdbfe; --shadow: 0 10px 25px rgba(0,0,0,0.35);
+        }
+        * { box-sizing: border-box; }
+        body { font-family: 'Segoe UI', sans-serif; background-color: var(--bg); display: flex; flex-direction: column; align-items: center; padding: 20px; margin: 0; color: var(--text); transition: background-color 0.2s, color 0.2s; }
+        .container { position: relative; background: var(--card); padding: 30px; border-radius: 20px; box-shadow: var(--shadow); max-width: 900px; width: 100%; text-align: center; border: 1px solid var(--border); margin-bottom: 20px; }
         .visual-box { display: flex; flex-wrap: wrap; justify-content: center; gap: 40px; align-items: center; margin-bottom: 30px; }
-        canvas { background: #ffffff; border: 2px solid #f1f5f9; border-radius: 50%; cursor: crosshair; transition: box-shadow 0.3s; }
+        .canvas-wrap { width: min(320px, 100%); aspect-ratio: 1; }
+        canvas { display: block; width: 100%; height: 100%; background: var(--card); border: 2px solid var(--soft); border-radius: 50%; cursor: crosshair; transition: box-shadow 0.3s; touch-action: none; }
         canvas:hover { box-shadow: 0 0 15px rgba(59, 130, 246, 0.2); }
-        
-        .math-display { background: #f1f5f9; padding: 30px; border-radius: 16px; min-width: 350px; border-left: 6px solid #3b82f6; }
-        .step { margin: 12px 0; font-size: 1.25rem; }
-        .final-result { font-size: 2.2rem; color: #10b981; font-weight: 800; margin-top: 20px; padding-top: 15px; border-top: 2px dashed #cbd5e1; }
-        
-        .controls { background: #ffffff; padding: 20px; border-radius: 12px; border: 1px solid #e2e8f0; }
-        .btn-group { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin: 12px 0; }
-        button { padding: 10px 16px; border: none; border-radius: 8px; cursor: pointer; font-weight: 600; background: #3b82f6; color: white; transition: all 0.2s; }
-        button.neg { background: #64748b; }
-        button:hover { filter: brightness(1.1); transform: scale(1.05); }
 
-        /* Estilos para la nueva ventana de explicación */
-        .explanation-container { background: white; padding: 30px; border-radius: 20px; box-shadow: 0 10px 25px rgba(0,0,0,0.05); max-width: 900px; width: 100%; border: 1px solid #e2e8f0; }
+        /* Ancho fijo: si el panel cambiara de ancho con cada fórmula, el círculo se correría al arrastrar */
+        .math-display { background: var(--soft); padding: 30px; border-radius: 16px; width: 440px; max-width: 100%; border-left: 6px solid var(--cos); }
+        /* Alto fijo y sin saltos de línea: así el círculo no se mueve mientras se arrastra */
+        .step { margin: 12px 0; font-size: 1.25rem; height: 3.4em; display: flex; align-items: center; white-space: nowrap; overflow: hidden; }
+        /* Márgenes automáticos: centra la fórmula si cabe y, si no cabe, no la corta por la izquierda */
+        .step > * { margin-left: auto !important; margin-right: auto !important; }
+        .final-result { font-size: 2.2rem; color: var(--ok); font-weight: 800; margin-top: 20px; padding-top: 15px; border-top: 2px dashed var(--border); }
+
+        .controls { background: var(--card); padding: 20px; border-radius: 12px; border: 1px solid var(--border); }
+        .btn-group { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin: 12px 0; }
+        button { padding: 10px 16px; border: none; border-radius: 8px; cursor: pointer; font-weight: 600; background: #3b82f6; color: white; transition: all 0.2s; touch-action: manipulation; }
+        button.neg { background: var(--neg-btn); }
+        button:hover { filter: brightness(1.1); transform: scale(1.05); }
+        button:focus-visible { outline: 3px solid var(--cos); outline-offset: 2px; }
+
+        /* Botón de tema */
+        .theme-toggle { position: absolute; top: 14px; right: 14px; background: var(--soft); color: var(--text); border: 1px solid var(--border); padding: 6px 12px; font-size: 0.9rem; }
+
+        /* Ventana de explicación */
+        .explanation-container { background: var(--card); padding: 30px; border-radius: 20px; box-shadow: var(--shadow); max-width: 900px; width: 100%; border: 1px solid var(--border); }
         .explanation-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; text-align: left; }
         table { width: 100%; border-collapse: collapse; margin-top: 10px; }
-        th, td { padding: 10px; border-bottom: 1px solid #e2e8f0; text-align: center; }
-        th { background-color: #f1f5f9; color: #334155; }
-        .info-tag { background: #dbeafe; color: #1e40af; padding: 2px 8px; border-radius: 4px; font-weight: bold; }
+        th, td { padding: 10px; border-bottom: 1px solid var(--border); text-align: center; }
+        th { background-color: var(--soft); color: var(--text); }
+        .info-tag { background: var(--tag-bg); color: var(--tag-text); padding: 2px 8px; border-radius: 4px; font-weight: bold; }
+        footer { color: var(--muted); font-size: 0.8rem; margin-top: 16px; text-align: center; }
+        footer a { color: var(--muted); }
+
+        .page { width: 100%; display: flex; flex-direction: column; align-items: center; }
+
+        /* Computador: la guía de referencia va al lado del simulador */
+        @media (min-width: 1260px) {
+            .page { flex-direction: row; align-items: stretch; justify-content: center; gap: 20px; }
+            .container { margin-bottom: 0; flex: 0 1 900px; }
+            .explanation-container { flex: 0 0 380px; max-width: 380px; }
+            .explanation-container h3 { margin-top: 0; }
+            .explanation-grid { grid-template-columns: 1fr; }
+        }
+        @media (min-width: 1260px) and (max-width: 1399px) {
+            .visual-box { gap: 24px; }
+        }
+        @media (min-width: 1260px) and (max-width: 1339px) {
+            .math-display { width: 410px; padding: 24px 20px; }
+            .step { font-size: 1.12rem; }
+        }
+
+        /* Pantallas angostas */
+        @media (max-width: 700px) {
+            body { padding: 12px; }
+            .container, .explanation-container { padding: 20px 16px; }
+            .container h2 { margin-top: 28px; }
+            .visual-box { gap: 20px; }
+            .math-display { width: 100%; padding: 18px; }
+            .step { font-size: 1.05rem; }
+            .final-result { font-size: 1.7rem; }
+            .explanation-grid { grid-template-columns: 1fr; }
+            .btn-group { gap: 8px; }
+            button { padding: 9px 12px; }
+        }
     </style>
 </head>
 <body>
 
+<div class="page">
 <div class="container">
+    <button class="theme-toggle" id="themeToggle" aria-label="Cambiar entre tema claro y oscuro">🌙 Oscuro</button>
     <h2 style="margin-bottom: 5px;">Representación en Radianes</h2>
-    <p style="color: #64748b; margin-bottom: 25px;">\( e^{j\theta} = \cos(\theta) + j\sin(\theta) \)</p>
-    
+    <p style="color: var(--muted); margin-bottom: 25px;">\( e^{j\theta} = \cos(\theta) + j\sin(\theta) \)</p>
+
     <div class="visual-box">
-        <canvas id="eulerCanvas" width="320" height="320"></canvas>
-        
-        <div class="math-display">
+        <div class="canvas-wrap"><canvas id="eulerCanvas" aria-label="Círculo unitario: arrastra para cambiar el ángulo"></canvas></div>
+
+        <div class="math-display" id="mathDisplay">
             <div id="step-1" class="step"></div>
             <div id="step-2" class="step"></div>
             <div id="final-result" class="final-result"></div>
@@ -111,12 +173,18 @@
         </div>
     </div>
 </div>
+</div>
+
+<footer>
+    Otros simuladores: <a href="https://manueldelahoz.github.io/euler-sintesis-de-sinusoides/">Euler: síntesis de sinusoides</a> · <a href="https://manueldelahoz.github.io/emision-estimulada-interactiva/">Emisión estimulada interactiva</a>
+</footer>
 
 <script>
     const canvas = document.getElementById('eulerCanvas');
     const ctx = canvas.getContext('2d');
-    const centerX = canvas.width / 2;
-    const centerY = canvas.height / 2;
+    const SIZE = 320;                 // coordenadas lógicas del dibujo
+    const centerX = SIZE / 2;
+    const centerY = SIZE / 2;
     const radius = 120;
     let currentAngle = 0;
 
@@ -137,16 +205,31 @@
         return piFractions[key] || ang.toFixed(2);
     }
 
+    // Colores del tema activo
+    const css = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+
+    // Ajusta la resolución del canvas a su tamaño en pantalla (nítido en pantallas HiDPI)
+    function resizeCanvas() {
+        const dpr = window.devicePixelRatio || 1;
+        const w = canvas.clientWidth || SIZE;
+        canvas.width = Math.round(w * dpr);
+        canvas.height = Math.round(w * dpr);
+        draw();
+    }
+
     function draw() {
-        ctx.clearRect(0, 0, canvas.width, canvas.height);
-        
-        ctx.strokeStyle = '#f1f5f9';
+        const scale = canvas.width / SIZE;
+        ctx.setTransform(scale, 0, 0, scale, 0, 0);
+        ctx.clearRect(0, 0, SIZE, SIZE);
+
+        ctx.lineWidth = 1;
+        ctx.strokeStyle = css('--axis');
         ctx.beginPath();
-        ctx.moveTo(0, centerY); ctx.lineTo(canvas.width, centerY);
-        ctx.moveTo(centerX, 0); ctx.lineTo(centerX, canvas.height);
+        ctx.moveTo(0, centerY); ctx.lineTo(SIZE, centerY);
+        ctx.moveTo(centerX, 0); ctx.lineTo(centerX, SIZE);
         ctx.stroke();
 
-        ctx.strokeStyle = '#e2e8f0';
+        ctx.strokeStyle = css('--circle');
         ctx.setLineDash([2, 4]);
         ctx.beginPath();
         ctx.arc(centerX, centerY, radius, 0, 2 * Math.PI);
@@ -157,13 +240,13 @@
         const y = centerY - radius * Math.sin(currentAngle);
 
         ctx.lineWidth = 3;
-        ctx.strokeStyle = '#3b82f6';
+        ctx.strokeStyle = css('--cos');
         ctx.beginPath(); ctx.moveTo(centerX, centerY); ctx.lineTo(x, centerY); ctx.stroke();
-        
-        ctx.strokeStyle = '#f43f5e';
+
+        ctx.strokeStyle = css('--sin');
         ctx.beginPath(); ctx.moveTo(x, centerY); ctx.lineTo(x, y); ctx.stroke();
 
-        ctx.strokeStyle = '#1e293b';
+        ctx.strokeStyle = css('--vec');
         ctx.lineWidth = 4;
         ctx.lineCap = 'round';
         ctx.beginPath(); ctx.moveTo(centerX, centerY); ctx.lineTo(x, y); ctx.stroke();
@@ -187,23 +270,72 @@
 
         document.getElementById('final-result').innerText = `= ${final}`;
 
-        if (window.MathJax) MathJax.typesetPromise();
+        typesetMath();
     }
+
+    // MathJax solo re-procesa el panel de cálculo, y como máximo una vez por cuadro
+    let typesetPending = false, typesetDirty = false;
+    function typesetMath() {
+        if (!window.MathJax || !MathJax.typesetPromise) return;
+        typesetDirty = true;
+        if (typesetPending) return;      // al terminar el actual se procesa el contenido más reciente
+        typesetPending = true;
+        requestAnimationFrame(() => {
+            typesetDirty = false;
+            const el = document.getElementById('mathDisplay');
+            MathJax.typesetClear([el]);
+            MathJax.typesetPromise([el]).catch(() => {}).finally(() => {
+                fitSteps();
+                typesetPending = false;
+                if (typesetDirty) typesetMath();
+            });
+        });
+    }
+
+    // Si una fórmula es más ancha que el panel, se achica para que se vea completa
+    function fitSteps() {
+        document.querySelectorAll('#mathDisplay .step').forEach(step => {
+            const f = step.firstElementChild;
+            if (!f) return;
+            f.style.transform = '';
+            const k = step.clientWidth / f.offsetWidth;
+            if (k < 1) { f.style.transformOrigin = 'left center'; f.style.transform = `scale(${Math.max(0.6, k)})`; }
+        });
+    }
+    window.addEventListener('resize', fitSteps);
 
     function setAngle(val) { currentAngle = val; draw(); }
 
-    canvas.addEventListener('mousedown', (e) => {
-        function move(e) {
-            const rect = canvas.getBoundingClientRect();
-            currentAngle = -Math.atan2((e.clientY - rect.top) - centerY, (e.clientX - rect.left) - centerX);
-            draw();
-        }
-        window.addEventListener('mousemove', move);
-        window.addEventListener('mouseup', () => window.removeEventListener('mousemove', move));
-        move(e);
+    // Arrastre con mouse, dedo o lápiz
+    function angleFromEvent(e) {
+        const rect = canvas.getBoundingClientRect();
+        const k = SIZE / rect.width;
+        return -Math.atan2((e.clientY - rect.top) * k - centerY, (e.clientX - rect.left) * k - centerX);
+    }
+    let dragging = false;
+    canvas.addEventListener('pointerdown', (e) => {
+        dragging = true;
+        try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
+        currentAngle = angleFromEvent(e); draw();
     });
+    canvas.addEventListener('pointermove', (e) => { if (dragging) { currentAngle = angleFromEvent(e); draw(); } });
+    canvas.addEventListener('pointerup', () => { dragging = false; });
+    canvas.addEventListener('pointercancel', () => { dragging = false; });
 
-    draw();
+    // Cambio de tema claro / oscuro
+    const themeBtn = document.getElementById('themeToggle');
+    function applyTheme(dark) {
+        if (dark) document.documentElement.dataset.theme = 'dark'; else delete document.documentElement.dataset.theme;
+        themeBtn.textContent = dark ? '☀️ Claro' : '🌙 Oscuro';
+        try { localStorage.setItem('euler-theme', dark ? 'dark' : 'light'); } catch (e) {}
+        draw();
+    }
+    themeBtn.addEventListener('click', () => applyTheme(document.documentElement.dataset.theme !== 'dark'));
+
+    window.addEventListener('resize', resizeCanvas);
+    if ('ResizeObserver' in window) new ResizeObserver(resizeCanvas).observe(canvas);
+    applyTheme(document.documentElement.dataset.theme === 'dark');
+    resizeCanvas();
 </script>
 
 </body>
